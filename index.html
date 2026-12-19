@@ -145,7 +145,7 @@ function renderReceipt(){
     order.lines.map(line=>'<div class="line"><span>'+escapeHtml(line.name)+'</span><strong>'+line.quantity+' dozen'+(order.values?' · '+money(line.quantity*line.cents):'')+'</strong></div>').join('')+
     (order.values?totalsMarkup(order.values):'<p>Final price confirmed by SHUGZZZ'+(order.quick?' · Quick-order fee requested: $15':'')+'.</p>')+
     (order.values?'<p class="muted">Estimate uses sample prices.</p>':'')+
-    '<div class="actions"><a id="sms" class="action primary" href="'+escapeHtml(smsFor(order,ios))+'">Open text to SHUGZZZ</a></div><p class="muted">Order text number: (903) 869-1138</p><details><summary>View order text</summary><p id="draft" style="white-space:pre-wrap">'+escapeHtml(textFor(order))+'</p></details></section>';
+    '<div class="actions"><a id="sms" class="action primary" href="'+escapeHtml(smsFor(order,ios))+'">Open text to SHUGZZZ</a><button id="newOrder" type="button">Start New Order</button></div><p class="muted">Order text number: (903) 869-1138</p><details><summary>View order text</summary><p id="draft" style="white-space:pre-wrap">'+escapeHtml(textFor(order))+'</p></details></section>';
 }
 function adjust(items,id,delta){
   const quantity=Math.max(0,(items.get(id)||0)+delta);
@@ -187,6 +187,14 @@ document.addEventListener('click',async event=>{
     const id=Number(button.dataset.adjust);
     adjust(state.view==='special'?special:cart,id,Number(button.dataset.delta));
     render();(app.querySelector('button[data-adjust="'+id+'"][data-delta="'+button.dataset.delta+'"]')||app.querySelector('button')||app).focus();
+  }
+  if(button.id==='newOrder'){
+    cart.clear();
+    special.clear();
+    specialQuick=false;
+    Object.assign(state,{view:'home',kind:'weekly',quick:false,pickup:'Friday',requested:'',name:'',receipt:null});
+    render(true);
+    return;
   }
   if(button.id==='shareApp'){
     if(location.protocol==='file:'){report('Open the published GitHub Pages link to share the app.');return}
