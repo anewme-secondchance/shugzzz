@@ -54,6 +54,9 @@ button[aria-pressed=true]{background:var(--pink);border-color:var(--berry)}
 .form-error{padding:.75rem;background:#fff0d5;color:#781638;border-radius:8px;font-weight:700}
 .line{padding:.85rem 0}
 .receipt .actions{margin:1.4rem 0}
+.payment-info{margin:1.35rem 0;padding:.9rem 1rem;border:1px solid var(--line);border-radius:12px;background:#fff4df}
+.payment-info h3{margin:0}
+.payment-info p:last-child{margin-bottom:0}
 @media(max-width:650px){
   .nav{gap:.2rem .25rem;padding:.65rem .45rem}
   .nav .brand{margin:0 0 .15rem}
@@ -151,6 +154,7 @@ function renderReceipt(){
     order.lines.map(line=>'<div class="line"><span>'+escapeHtml(line.name)+'</span><strong>'+line.quantity+' dozen'+(order.values?' · '+money(line.quantity*line.cents):'')+'</strong></div>').join('')+
     (order.values?totalsMarkup(order.values):'<p>Final price confirmed by SHUGZZZ'+(order.quick?' · Quick-order fee requested: $15':'')+'.</p>')+
     (order.values?'<p class="muted">Estimate uses sample prices.</p>':'')+
+    '<section class="payment-info" aria-labelledby="payment-title"><h3 id="payment-title">How to Pay</h3><p><strong>Wait for SHUGZZZ to text you back before paying.</strong> She will confirm your final total and payment details.</p><p>Cash App, Zelle, Chime, or Apple Pay<br><strong>(903) 869-1138</strong></p></section>'+
     '<div class="actions"><a id="sms" class="action primary" href="'+escapeHtml(smsFor(order,ios))+'">Open text to SHUGZZZ</a><button id="newOrder" type="button">Start New Order</button></div><p class="muted">Order text number: (903) 869-1138</p><details id="textHelp"><summary>Messages didn’t open? View order text</summary><p>Open this page in Safari on iPhone or Chrome on Android and try again. You can also open a blank text to SHUGZZZ and paste the order shown below.</p><p><a class="action" href="sms:+1'+phone+'">Open blank text</a></p><p id="draft" style="white-space:pre-wrap;overflow-wrap:anywhere;user-select:text">'+escapeHtml(textFor(order))+'</p></details></section>';
 }
 function adjust(items,id,delta){
