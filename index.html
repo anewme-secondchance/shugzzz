@@ -50,6 +50,8 @@ button[aria-pressed=true]{background:var(--pink);border-color:var(--berry)}
 .panel form{margin-top:1.3rem}
 .panel form label{margin:1rem 0}
 .panel form [type=submit]{display:flex;margin:1.1rem auto 0}
+.form-error:empty{display:none}
+.form-error{padding:.75rem;background:#fff0d5;color:#781638;border-radius:8px;font-weight:700}
 .line{padding:.85rem 0}
 .receipt .actions{margin:1.4rem 0}
 @media(max-width:650px){
@@ -112,11 +114,11 @@ function render(focus=false){
   if(state.view==='drop') app.innerHTML='<h1>Weekly Drop</h1><p>Order by Tuesday. Pick up Friday or Saturday.</p><p class="note preview">Sample flavors and prices for this preview.</p>'+cards()+'<p><button class="primary" data-view="cart">Review cart</button></p>';
   if(state.view==='cart' && state.kind==='weekly'){
     const lines=linesFor('weekly');
-    app.innerHTML='<h1>Your Cart</h1>'+(lines.length?'<div class="panel"><p class="note preview">Sample prices. SHUGZZZ will confirm your final total by text.</p>'+menuLines(lines,'weekly')+'<form data-kind="weekly">'+contactFields('weekly',state.quick)+totalsMarkup(calculate(lines,state.quick))+'<p>Wait for SHUGZZZ to reply before you pay.</p><button class="primary" type="submit">Review order receipt</button></form></div>':'<p>Your cart is empty.</p><button class="primary" data-view="drop">Shop the weekly drop</button>');
+    app.innerHTML='<h1>Your Cart</h1>'+(lines.length?'<div class="panel"><p class="note preview">Sample prices. SHUGZZZ will confirm your final total by text.</p>'+menuLines(lines,'weekly')+'<form data-kind="weekly" novalidate>'+contactFields('weekly',state.quick)+totalsMarkup(calculate(lines,state.quick))+'<p>Wait for SHUGZZZ to reply before you pay.</p><p class="form-error" role="alert" tabindex="-1"></p><button class="primary" type="submit">Review order receipt</button></form></div>':'<p>Your cart is empty.</p><button class="primary" data-view="drop">Shop the weekly drop</button>');
   }
   if(state.view==='special'||(state.view==='cart'&&state.kind==='special')){
     const lines=linesFor('special');
-    app.innerHTML='<h1>'+(state.view==='cart'?'Your Cart':'Special Orders')+'</h1><p>Choose from all 25 flavors. Minimum 3 dozen, with one flavor per dozen.</p><div class="panel"><label>Choose a flavor<select id="flavor">'+menu.map((name,id)=>'<option value="'+id+'">'+escapeHtml(name)+'</option>').join('')+'</select></label><button id="addSpecial">Add one dozen</button>'+menuLines(lines,'special')+'<p><strong>'+totalDozens(special)+' dozen selected</strong></p><form data-kind="special">'+contactFields('special',specialQuick)+'<p>SHUGZZZ will confirm your price and pickup details by text.</p><button class="primary" type="submit" '+(totalDozens(special)<3?'disabled title="Add at least 3 dozen"':'')+'>Review order receipt</button></form></div>';
+    app.innerHTML='<h1>'+(state.view==='cart'?'Your Cart':'Special Orders')+'</h1><p>Choose from all 25 flavors. Minimum 3 dozen, with one flavor per dozen.</p><div class="panel"><label>Choose a flavor<select id="flavor">'+menu.map((name,id)=>'<option value="'+id+'">'+escapeHtml(name)+'</option>').join('')+'</select></label><button id="addSpecial">Add one dozen</button>'+menuLines(lines,'special')+'<p><strong>'+totalDozens(special)+' dozen selected</strong></p><form data-kind="special" novalidate>'+contactFields('special',specialQuick)+'<p>SHUGZZZ will confirm your price and pickup details by text.</p><p class="form-error" role="alert" tabindex="-1"></p><button class="primary" type="submit">Review order receipt</button></form></div>';
   }
   if(state.view==='cart'){
     app.querySelector('h1').insertAdjacentHTML('afterend','<div class="actions" aria-label="Order type"><button data-kind-tab="weekly" aria-pressed="'+(state.kind==='weekly')+'">Weekly Drop ('+totalDozens(cart)+')</button><button data-kind-tab="special" aria-pressed="'+(state.kind==='special')+'">Special Orders ('+totalDozens(special)+')</button></div>');
@@ -222,12 +224,33 @@ document.addEventListener('click',async event=>{
 app.addEventListener('submit',event=>{
   event.preventDefault();
   const form=event.target;
+  const kind=form.dataset.kind;
   preserveForm(form);
-  if(form.dataset.kind==='special'&&totalDozens(special)<3)return;
-  if(!state.name.trim()||(form.dataset.kind==='special'&&!state.requested.trim())){report('Enter your name and pickup details.');return}
-  state.receipt=buildReceipt(form.dataset.kind);
+  const error=form.querySelector('.form-error');
+  function showError(message,field){
+    error.textContent=message;
+    (field||error).focus();
+    error.scrollIntoView({block:'nearest'});
+  }
+  if(kind==='special'){
+    const remaining=3-totalDozens(special);
+    if(remaining>0){
+      showError('Add '+remaining+' more dozen to reach the 3-dozen minimum.');
+      return;
+    }
+  }
+  if(!state.name.trim()){
+    showError('Enter your name to review your order.',form.elements.customer);
+    return;
+  }
+  if(kind==='special'&&!state.requested.trim()){
+    showError('Enter your requested pickup day or date.',form.elements.requested);
+    return;
+  }
+  state.receipt=buildReceipt(kind);
   state.view='receipt';
   render(true);
+  window.scrollTo(0,0);
 });
 render();
 </script>
